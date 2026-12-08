@@ -64,13 +64,16 @@ connectors:
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/spanmetricsconnector v0.156.0
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/servicegraphconnector v0.156.0
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/slowsqlconnector v0.156.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/tracedurationconnector v0.156.0
 
 # ---------- replaces ----------
 # 定制组件与 contrib 内部模块的本地路径覆盖（相对 cmd/insightotelcol 解析）
 replaces:
   - github.com/open-telemetry/opentelemetry-collector-contrib/connector/slowsqlconnector => ../../components/connector/slowsqlconnector
+  - github.com/open-telemetry/opentelemetry-collector-contrib/connector/tracedurationconnector => ../../components/connector/tracedurationconnector
   - github.com/open-telemetry/opentelemetry-collector-contrib/internal/coreinternal => ../../internal/coreinternal
   - github.com/open-telemetry/opentelemetry-collector-contrib/internal/pdatautil => ../../internal/pdatautil
   - github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatatest => ../../pkg/pdatatest
   - github.com/open-telemetry/opentelemetry-collector-contrib/pkg/golden => ../../pkg/golden
   - github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil => ../../pkg/pdatautil
+  - github.com/open-telemetry/opentelemetry-collector-contrib/pkg/batchpersignal => ../../pkg/batchpersignal
