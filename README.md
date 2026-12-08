@@ -17,12 +17,11 @@ insight-otelcol/
 ├── builder-config.yaml        # ocb 构建清单（组件列表 + replaces）
 ├── components/                # 自研/定制组件（独立 go module）
 │   └── connector/
-│       ├── slowsqlconnector/      # 慢 SQL connector（insight 定制）
-│       └── tracedurationconnector/ # trace duration connector（insight 定制）
+│       └── slowsqlconnector/      # 慢 SQL connector（insight 定制）
 ├── internal/                  # 被自研组件 replace 的 contrib 内部模块（固定版本快照）
 │   ├── coreinternal/ pdatautil/
 ├── pkg/                       # 被自研组件 replace 的 contrib 公共模块（固定版本快照）
-│   ├── batchpersignal/ golden/ pdatautil/ pdatatest/
+│   ├── golden/ pdatautil/ pdatatest/
 └── cmd/insightotelcol/        # ocb 输出目录（生成物 + Dockerfile）
 ```
 
@@ -43,7 +42,7 @@ make ocb
 # 生成 + 编译二进制
 make build
 
-# 验证组件注册（应看到 slow_sql / trace_duration 等）
+# 验证组件注册（应看到 slow_sql 等）
 make components
 
 # 构建镜像
@@ -60,4 +59,13 @@ make image
 ## 基线
 
 - 上游基线：opentelemetry-collector-contrib v0.156.0（对应 openinsight-proj/insight-main 分支）
-- 定制组件：slowsqlconnector、tracedurationconnector（从 insight-main 提取）
+- 定制组件：slowsqlconnector（从 insight-main 提取）
+
+## 组件清单来源
+
+`builder-config.yaml` 的组件集按 insight 两个 chart 的实际配置精简：
+
+- `charts/insight/templates/_config.tpl`（gateway + aggregator）
+- `charts/agent/templates/_config.tpl`（agent）
+
+gateway 配置中的 `jaeger_query` / `jaeger_storage` exporter 来自 jaeger 仓库定制构建，不在本清单内（gateway 镜像仍由 jaeger fork 构建）。新增组件时同步更新此清单。
