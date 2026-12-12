@@ -1,20 +1,22 @@
-OCB ?= ocb
+OCB ?= $(shell go env GOBIN | sed '/^$$/d'; test -n "$$(go env GOBIN)" || printf '%s/bin\n' "$$(go env GOPATH | cut -d: -f1)")/builder
+OCB_VERSION := v0.156.0
 VERSION ?= 0.156.0-dev
 
-# 安装 ocb（首次）
+# Install ocb (first time)
 ocb:
-	go install go.opentelemetry.io/collector/cmd/builder@v0.156.0
+	go install go.opentelemetry.io/collector/cmd/builder@$(OCB_VERSION)
 
-# ocb 生成 cmd/insightotelcol 模块并编译二进制
+# Generate the cmd/otelcol-contrib module with ocb and compile the binary
 build:
-	cd cmd/insightotelcol && $(OCB) --config builder-config.yaml --skip-latest
+	mkdir -p cmd/otelcol-contrib
+	"$(OCB)" --config builder-config.yaml
 
-# 本地验证：列出构建出的组件
+# Local verification: list the built components
 components: build
-	./cmd/insightotelcol/insightotelcol components
+	./cmd/otelcol-contrib/otelcol-contrib components
 
-# 构建容器镜像
-image: build
-	docker build -t insight-otelcol:$(VERSION) -f cmd/insightotelcol/Dockerfile cmd/insightotelcol/
+# Build the container image
+image:
+	docker build -t otelcol-contrib:$(VERSION) .
 
 .PHONY: ocb build components image

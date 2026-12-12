@@ -1,3 +1,2 @@
-cmd/insightotelcol/
-!cmd/insightotelcol/Dockerfile
-!cmd/insightotelcol/metadata.yaml
+cmd/otelcol-contrib/
+.DS_Store

@@ -1,0 +1,82 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: upstream-release
+
+on:
+  schedule:
+    # Check for a new upstream release every day
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+env:
+  UPSTREAM_REPO: open-telemetry/opentelemetry-collector-contrib
+
+jobs:
+  upstream-release:
+    name: Open PR for new upstream release
+    if: github.repository == 'openinsight-proj/opentelemetry-collector-contrib'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect new upstream release
+        id: upstream
+        shell: bash
+        run: |
+          LATEST=$(curl -fsSL "https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest" | jq -r .tag_name)
+          if [[ ! "$LATEST" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unexpected upstream tag: $LATEST" >&2
+            exit 1
+          fi
+          CURRENT=$(sed -nE 's/^  version: ([0-9]+\.[0-9]+\.[0-9]+)(-dev)?$/\1/p' builder-config.yaml)
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          echo "latest=${LATEST#v}" >> "$GITHUB_OUTPUT"
+          if [[ "${LATEST#v}" == "$CURRENT" ]]; then
+            echo "Up to date: $CURRENT"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Bump builder-config.yaml
+        if: steps.upstream.outputs.changed == 'true'
+        shell: bash
+        run: |
+          sed -i "s/ v${{ steps.upstream.outputs.current }}\$/ v${{ steps.upstream.outputs.latest }}/" builder-config.yaml
+          sed -i "s/^  version: ${{ steps.upstream.outputs.current }}-dev\$/  version: ${{ steps.upstream.outputs.latest }}-dev/" builder-config.yaml
+          git diff --stat
+      - name: Create pull request
+        if: steps.upstream.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/bump-otelcol-${{ steps.upstream.outputs.latest }}
+          delete-branch: true
+          commit-message: "chore: bump opentelemetry-collector to v${{ steps.upstream.outputs.latest }}"
+          title: "chore: bump opentelemetry-collector to v${{ steps.upstream.outputs.latest }}"
+          body: |
+            Automated bump triggered by a new upstream release of
+            [${{ env.UPSTREAM_REPO }}](https://github.com/${{ env.UPSTREAM_REPO }}/releases/tag/v${{ steps.upstream.outputs.latest }}).
+
+            - `builder-config.yaml`: all component versions `v${{ steps.upstream.outputs.current }}` -> `v${{ steps.upstream.outputs.latest }}`, `dist.version` -> `${{ steps.upstream.outputs.latest }}-dev`
+
+            Note: if the custom components under `components/` depend on contrib
+            internal/pkg modules whose APIs changed, re-export the version-pinned
+            snapshots under `internal/` and `pkg/` from the new release before
+            merging.
+          labels: dependencies

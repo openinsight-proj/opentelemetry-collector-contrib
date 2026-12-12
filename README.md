@@ -1,72 +1,74 @@
-# insight-otelcol
+# opentelemetry-collector-contrib (Insight distribution)
 
-以 [opentelemetry-collector builder (ocb)](https://opentelemetry.io/docs/collector/ocb/) 方式维护的 Insight OpenTelemetry Collector 发行版，替代直接 fork opentelemetry-collector-contrib 整仓。
+The Insight OpenTelemetry Collector distribution, maintained with the [opentelemetry-collector builder (ocb)](https://opentelemetry.io/docs/collector/ocb/) instead of forking the whole opentelemetry-collector-contrib repository.
 
-## 与 fork 方式的对比
+> This repository evolved from [openinsight-proj/otel-col-contrib](https://github.com/openinsight-proj/otel-col-contrib): it used to be a direct fork of the contrib repository where custom components lived inside the contrib source tree, which made upstream upgrades and synchronization expensive. It now uses an ocb build manifest (`builder-config.yaml`) to declare the component set, with custom components kept under `components/` and wired in via `replaces`, solving the maintenance cost of custom components against upstream.
 
-| | fork 整仓（旧） | ocb manifest（本仓库） |
+## Comparison with the fork approach
+
+| | Fork the whole repo (old) | ocb manifest (this repo) |
 |---|---|---|
-| 升级上游 | rebase/merge 整仓，冲突多 | 改 `builder-config.yaml` 里的版本号 |
-| 自研组件 | 混在 contrib 源码树里 | 集中在 `components/`，独立 go.mod |
-| 构建 | 编译整个 contrib | ocb 只拉取 manifest 声明的组件 |
+| Upgrading upstream | rebase/merge the whole repo, many conflicts | bump the version in `builder-config.yaml` |
+| Custom components | mixed into the contrib source tree | centralized under `components/`, own go.mod |
+| Build | compile the entire contrib | ocb pulls only the components declared in the manifest |
 
-## 目录结构
+## Directory structure
 
 ```
-insight-otelcol/
-├── builder-config.yaml        # ocb 构建清单（组件列表 + replaces）
-├── components/                # 自研/定制组件（独立 go module）
+opentelemetry-collector-contrib/
+├── builder-config.yaml        # ocb build manifest (component list + replaces)
+├── components/                # custom components (own go modules)
 │   └── connector/
-│       ├── slowsqlconnector/      # 慢 SQL connector（insight 定制）
-│       └── tracedurationconnector/ # trace duration connector（insight 定制）
-├── internal/                  # 被自研组件 replace 的 contrib 内部模块（固定版本快照）
+│       ├── slowsqlconnector/      # slow SQL connector (insight custom)
+│       └── tracedurationconnector/ # trace duration connector (insight custom)
+├── internal/                  # contrib internal modules replaced by custom components (version-pinned snapshots)
 │   ├── coreinternal/ pdatautil/
-├── pkg/                       # 被自研组件 replace 的 contrib 公共模块（固定版本快照）
+├── pkg/                       # contrib public modules replaced by custom components (version-pinned snapshots)
 │   ├── batchpersignal/ golden/ pdatautil/ pdatatest/
-└── cmd/insightotelcol/        # ocb 输出目录（生成物 + Dockerfile）
+└── cmd/otelcol-contrib/       # ocb output directory (generated code + Dockerfile)
 ```
 
-## 定制组件的维护方式
+## How custom components are maintained
 
-自研组件保留在 `components/` 下，module path 仍用上游命名空间（`github.com/open-telemetry/opentelemetry-collector-contrib/connector/slowsqlconnector` 等），通过 `builder-config.yaml` 的 `replaces` 指向本地目录。这样：
+Custom components live under `components/` and keep the upstream module path namespace (`github.com/open-telemetry/opentelemetry-collector-contrib/connector/slowsqlconnector`, etc.), pointed to local directories via `replaces` in `builder-config.yaml`. This means:
 
-- 配置里的组件名与上游 contrib 完全一致，用户无感知；
-- 上游同名组件升级不会冲突，因为本地 replace 优先级更高；
-- 组件升级 = 更新 `components/` 下的代码 + 必要时调整 `builder-config.yaml` 版本。
+- component names in configs are identical to upstream contrib, invisible to users;
+- upstream upgrades of same-named components do not conflict, because the local replace takes precedence;
+- upgrading a component = updating the code under `components/` + adjusting the `builder-config.yaml` version when needed.
 
-## 构建与验证
+## Build and verify
 
 ```bash
-# 安装 ocb
+# install ocb
 make ocb
 
-# 生成 + 编译二进制
+# generate + compile the binary
 make build
 
-# 验证组件注册（应看到 slow_sql / trace_duration 等）
+# verify component registration (should show slow_sql / trace_duration, etc.)
 make components
 
-# 构建镜像
+# build the container image
 make image
 ```
 
-## 升级上游版本
+## Upgrading the upstream version
 
-1. 修改 `builder-config.yaml` 中所有 `v0.156.0` 为目标版本；
-2. 同步更新 `dist.version`；
-3. 若自研组件依赖的 contrib 模块（internal/、pkg/ 快照）有 API 变化，从对应版本 contrib 仓库重新导出快照；
-4. `make build && make components` 验证。
+1. Change every `v0.156.0` in `builder-config.yaml` to the target version;
+2. Update `dist.version` accordingly;
+3. If the contrib modules depended on by custom components (the internal/ and pkg/ snapshots) have API changes, re-export the snapshots from the corresponding contrib release;
+4. Verify with `make build && make components`.
 
-## 基线
+## Baseline
 
-- 上游基线：opentelemetry-collector-contrib v0.156.0（对应 openinsight-proj/insight-main 分支）
-- 定制组件：slowsqlconnector、tracedurationconnector（从 insight-main 提取）
+- Upstream baseline: opentelemetry-collector-contrib v0.156.0 (corresponds to the openinsight-proj/insight-main branch)
+- Custom components: slowsqlconnector, tracedurationconnector (extracted from insight-main)
 
-## 组件清单来源
+## Component list source
 
-`builder-config.yaml` 的组件集按 insight 两个 chart 的实际配置精简：
+The component set in `builder-config.yaml` is trimmed according to the actual configuration of the two insight charts:
 
-- `charts/insight/templates/_config.tpl`（gateway + aggregator）
-- `charts/agent/templates/_config.tpl`（agent）
+- `charts/insight/templates/_config.tpl` (gateway + aggregator)
+- `charts/agent/templates/_config.tpl` (agent)
 
-gateway 配置中的 `jaeger_query` / `jaeger_storage` exporter 来自 jaeger 仓库定制构建，不在本清单内（gateway 镜像仍由 jaeger fork 构建）。新增组件时同步更新此清单。
+The `jaeger_query` / `jaeger_storage` exporters in the gateway config come from a custom build in the jaeger repository and are not part of this manifest (the gateway image is still built from the jaeger fork). Update this manifest whenever components are added.

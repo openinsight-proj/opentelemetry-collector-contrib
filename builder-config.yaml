@@ -1,20 +1,22 @@
-# Insight OpenTelemetry Collector 构建清单（ocb）
+# Insight OpenTelemetry Collector build manifest (ocb)
 #
-# 组件集依据 insight 两个 chart 的实际配置精简：
-#   - charts/insight/templates/_config.tpl   （gateway + aggregator）
-#   - charts/agent/templates/_config.tpl     （agent）
-# 注意：gateway 的 jaeger_query / jaeger_storage exporter 来自 jaeger 仓库
-# 定制构建，不在本清单内（gateway 镜像仍由 jaeger fork 构建）。
+# Component set is trimmed based on the actual configuration of the two insight charts:
+#   - charts/insight/templates/_config.tpl   (gateway + aggregator)
+#   - charts/agent/templates/_config.tpl     (agent)
+# Note: the gateway's jaeger_query / jaeger_storage exporters come from a custom
+# build in the jaeger repo and are not part of this manifest (the gateway image
+# is still built from the jaeger fork).
 #
-# 定制组件通过 replaces 指向本地目录，module path 保持上游命名空间，
-# 配置中的组件名与上游 contrib 完全一致。
+# Custom components are pointed to local directories via replaces, keeping the
+# upstream module path namespace; component names in configs are identical to
+# upstream contrib.
 
 dist:
-  module: github.com/openinsight-proj/insight-otelcol/cmd/insightotelcol
-  name: insightotelcol
+  module: github.com/openinsight-proj/opentelemetry-collector-contrib/cmd/otelcol-contrib
+  name: otelcol-contrib
   description: Insight OpenTelemetry Collector distribution.
   version: 0.156.0-dev
-  output_path: ./cmd/insightotelcol
+  output_path: ./cmd/otelcol-contrib
 
 # ---------- receivers ----------
 # agent: jaeger / otlp / skywalking / zipkin
@@ -28,8 +30,8 @@ receivers:
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/fluentforwardreceiver v0.156.0
 
 # ---------- processors ----------
-# batch / memory_limiter 为 core 组件；probabilistic_sampler / tail_sampling /
-# transform / resource 为 contrib 组件
+# batch / memory_limiter are core components; probabilistic_sampler / tail_sampling /
+# transform / resource are contrib components
 processors:
   - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.156.0
   - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.156.0
@@ -39,7 +41,7 @@ processors:
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/tailsamplingprocessor v0.156.0
 
 # ---------- exporters ----------
-# otlp_grpc / otlp_http / debug 为 core；其余为 contrib
+# otlp_grpc / otlp_http / debug are core; the rest are contrib
 exporters:
   - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.156.0
   - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.156.0
@@ -57,8 +59,8 @@ extensions:
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/pprofextension v0.156.0
 
 # ---------- connectors ----------
-# routing / span_metrics 用于 agent；service_graph 用于 aggregator；
-# slow_sql 为 insight 定制（本地目录）
+# routing / span_metrics are used by agent; service_graph by aggregator;
+# slow_sql is an insight custom component (local directory)
 connectors:
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/routingconnector v0.156.0
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/spanmetricsconnector v0.156.0
@@ -67,7 +69,8 @@ connectors:
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/tracedurationconnector v0.156.0
 
 # ---------- replaces ----------
-# 定制组件与 contrib 内部模块的本地路径覆盖（相对 cmd/insightotelcol 解析）
+# Local path overrides for custom components and contrib internal modules
+# (resolved relative to cmd/otelcol-contrib)
 replaces:
   - github.com/open-telemetry/opentelemetry-collector-contrib/connector/slowsqlconnector => ../../components/connector/slowsqlconnector
   - github.com/open-telemetry/opentelemetry-collector-contrib/connector/tracedurationconnector => ../../components/connector/tracedurationconnector
