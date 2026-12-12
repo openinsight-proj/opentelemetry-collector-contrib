@@ -74,7 +74,6 @@ connectors:
 replaces:
   - github.com/open-telemetry/opentelemetry-collector-contrib/connector/slowsqlconnector => ../../components/connector/slowsqlconnector
   - github.com/open-telemetry/opentelemetry-collector-contrib/connector/tracedurationconnector => ../../components/connector/tracedurationconnector
-  - github.com/open-telemetry/opentelemetry-collector-contrib/internal/coreinternal => ../../internal/coreinternal
   - github.com/open-telemetry/opentelemetry-collector-contrib/internal/pdatautil => ../../internal/pdatautil
   - github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatatest => ../../pkg/pdatatest
   - github.com/open-telemetry/opentelemetry-collector-contrib/pkg/golden => ../../pkg/golden

@@ -25,7 +25,8 @@ opentelemetry-collector-contrib/
 │   ├── coreinternal/ pdatautil/
 ├── pkg/                       # contrib public modules replaced by custom components (version-pinned snapshots)
 │   ├── batchpersignal/ golden/ pdatautil/ pdatatest/
-└── cmd/otelcol-contrib/       # ocb output directory (generated code + Dockerfile)
+├── Dockerfile                # multi-platform container build
+└── cmd/otelcol-contrib/       # generated source and binary
 ```
 
 ## How custom components are maintained
@@ -45,12 +46,19 @@ make ocb
 # generate + compile the binary
 make build
 
-# verify component registration (should show slow_sql / trace_duration, etc.)
+# verify component registration (should show slow_sql and traceduration)
 make components
 
 # build the container image
 make image
 ```
+
+## Container releases
+
+GitHub Actions publishes Linux AMD64 and ARM64 images to
+`ghcr.io/openinsight-proj/opentelemetry-collector-contrib` with tags in the
+form `v<version>-<first-8-commit-characters>`. Mount the Collector configuration
+at `/etc/otel/config.yaml` or pass its location with `--config`.
 
 ## Upgrading the upstream version
 
@@ -61,7 +69,7 @@ make image
 
 ## Baseline
 
-- Upstream baseline: opentelemetry-collector-contrib v0.156.0 (corresponds to the openinsight-proj/insight-main branch)
+- Upstream baseline: opentelemetry-collector-contrib v0.156.0
 - Custom components: slowsqlconnector, tracedurationconnector (extracted from insight-main)
 
 ## Component list source
