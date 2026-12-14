@@ -18,9 +18,11 @@ name: upstream-release
 
 on:
   schedule:
-    # Check for a new upstream release every day
-    - cron: "30 2 * * *"
+    # 08:00 Asia/Shanghai (UTC+8)
+    - cron: "0 0 * * *"
   workflow_dispatch:
+
+concurrency: upstream-release
 
 env:
   UPSTREAM_REPO: open-telemetry/opentelemetry-collector-contrib
@@ -28,7 +30,9 @@ env:
 jobs:
   upstream-release:
     name: Open PR for new upstream release
-    if: github.repository == 'openinsight-proj/opentelemetry-collector-contrib'
+    if: >-
+      github.repository == 'openinsight-proj/opentelemetry-collector-contrib' &&
+      github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -36,47 +40,69 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Detect new upstream release
         id: upstream
         shell: bash
         run: |
-          LATEST=$(curl -fsSL "https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest" | jq -r .tag_name)
+          LATEST=$(curl -fsSL --retry 3 "https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest" | jq -er .tag_name)
           if [[ ! "$LATEST" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Unexpected upstream tag: $LATEST" >&2
             exit 1
           fi
           CURRENT=$(sed -nE 's/^  version: ([0-9]+\.[0-9]+\.[0-9]+)(-dev)?$/\1/p' builder-config.yaml)
+          if [[ ! "$CURRENT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unexpected version in builder-config.yaml: $CURRENT" >&2
+            exit 1
+          fi
+          LATEST=${LATEST#v}
           echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
-          echo "latest=${LATEST#v}" >> "$GITHUB_OUTPUT"
-          if [[ "${LATEST#v}" == "$CURRENT" ]]; then
-            echo "Up to date: $CURRENT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          if [[ "$LATEST" == "$CURRENT" || "$(printf '%s\n' "$CURRENT" "$LATEST" | sort -V | tail -n 1)" == "$CURRENT" ]]; then
+            echo "No newer release: configured v$CURRENT, upstream v$LATEST"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Bump builder-config.yaml
+      - name: Bump Collector and builder versions
         if: steps.upstream.outputs.changed == 'true'
         shell: bash
+        env:
+          CURRENT: ${{ steps.upstream.outputs.current }}
+          LATEST: ${{ steps.upstream.outputs.latest }}
         run: |
-          sed -i "s/ v${{ steps.upstream.outputs.current }}\$/ v${{ steps.upstream.outputs.latest }}/" builder-config.yaml
-          sed -i "s/^  version: ${{ steps.upstream.outputs.current }}-dev\$/  version: ${{ steps.upstream.outputs.latest }}-dev/" builder-config.yaml
+          current_pattern=${CURRENT//./[.]}
+          sed -i -E \
+            -e "s/ v${current_pattern}$/ v${LATEST}/" \
+            -e "s/^(  version: )${current_pattern}(-dev)?$/\1${LATEST}\2/" \
+            builder-config.yaml
+          sed -i -E \
+            -e "s/^(OCB_VERSION := v)${current_pattern}$/\1${LATEST}/" \
+            -e "s/^(VERSION \\?= )${current_pattern}(-dev)?$/\1${LATEST}\2/" \
+            Makefile
           git diff --stat
       - name: Create pull request
         if: steps.upstream.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
+          token: ${{ secrets.UPSTREAM_BUMP_TOKEN || github.token }}
+          add-paths: |
+            builder-config.yaml
+            Makefile
           branch: chore/bump-otelcol-${{ steps.upstream.outputs.latest }}
           delete-branch: true
+          draft: true
           commit-message: "chore: bump opentelemetry-collector to v${{ steps.upstream.outputs.latest }}"
           title: "chore: bump opentelemetry-collector to v${{ steps.upstream.outputs.latest }}"
           body: |
             Automated bump triggered by a new upstream release of
             [${{ env.UPSTREAM_REPO }}](https://github.com/${{ env.UPSTREAM_REPO }}/releases/tag/v${{ steps.upstream.outputs.latest }}).
 
-            - `builder-config.yaml`: all component versions `v${{ steps.upstream.outputs.current }}` -> `v${{ steps.upstream.outputs.latest }}`, `dist.version` -> `${{ steps.upstream.outputs.latest }}-dev`
+            - Bump components in `builder-config.yaml` from `v${{ steps.upstream.outputs.current }}` to `v${{ steps.upstream.outputs.latest }}` and update the distribution version.
+            - Update the OCB and local image versions in `Makefile`.
 
             Note: if the custom components under `components/` depend on contrib
             internal/pkg modules whose APIs changed, re-export the version-pinned
             snapshots under `internal/` and `pkg/` from the new release before
             merging.
-          labels: dependencies
