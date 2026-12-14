@@ -43,6 +43,8 @@ Each **log** will have _at least_ the following dimensions:
 Each log will additionally have the following attributes:
 - Span attributes. If you want to filter out some attributes (like only copying HTTP attributes starting with `http.`) use the [transform processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/transformprocessor/).
 
+Logs retain the source resource and instrumentation scope metadata. The connector emits a batch only when it finds a matching slow query.
+
 ## Configurations
 
 If you are not already familiar with connectors, you may find it helpful to first visit the [Connectors README].
@@ -51,7 +53,8 @@ The following settings can be optionally configured:
 - `dimensions`: the list of dimensions to add to *logs* with the default dimensions defined above.
   Each additional dimension is defined with a `name` which is looked up in the span's collection of attributes or
   resource attributes (AKA process tags) such as `ip`, `host.name` or `region`.
-- `db_system:` the list value of span attribute `db.system`, Filter specific db systems, define those database's statements need to be collected. ref: https://opentelemetry.io/docs/specs/semconv/attributes-registry/db/
+- `key_dimensions` builds the `slow_sql_agg_key` attribute by joining the configured dimension values with `^`.
+- `db_system` filters database systems using the span attribute `db.system.name`, with a fallback to `db.system`.
     - Default: `[h2, mongodb, mssql, mysql, oracle, postgresql, mariadb]`
 - `threshold`: define a threshold and collect when the `db.statement`, namely span duration, larger than this value.
     - Default: `500ms`
