@@ -1,6 +1,6 @@
 OCB ?= $(shell go env GOBIN | sed '/^$$/d'; test -n "$$(go env GOBIN)" || printf '%s/bin\n' "$$(go env GOPATH | cut -d: -f1)")/builder
-OCB_VERSION := v0.156.0
-VERSION ?= 0.156.0-dev
+OCB_VERSION := v0.167.0
+VERSION ?= 0.167.0-dev
 
 # Install ocb (first time)
 ocb:
