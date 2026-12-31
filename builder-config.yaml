@@ -15,59 +15,59 @@ dist:
   module: github.com/openinsight-proj/opentelemetry-collector-contrib/cmd/otelcol-contrib
   name: otelcol-contrib
   description: Insight OpenTelemetry Collector distribution.
-  version: 0.156.0-dev
+  version: 0.167.0-dev
   output_path: ./cmd/otelcol-contrib
 
 # ---------- receivers ----------
 # agent: jaeger / otlp / skywalking / zipkin
 # gateway+aggregator: fluentforward / kafka / otlp
 receivers:
-  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/jaegerreceiver v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/zipkinreceiver v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/skywalkingreceiver v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/kafkareceiver v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/fluentforwardreceiver v0.156.0
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/jaegerreceiver v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/zipkinreceiver v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/skywalkingreceiver v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/kafkareceiver v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/fluentforwardreceiver v0.167.0
 
 # ---------- processors ----------
 # batch / memory_limiter are core components; probabilistic_sampler / tail_sampling /
 # transform / resource are contrib components
 processors:
-  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.156.0
-  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/tailsamplingprocessor v0.156.0
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/tailsamplingprocessor v0.167.0
 
 # ---------- exporters ----------
 # otlp_grpc / otlp_http / debug are core; the rest are contrib
 exporters:
-  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.156.0
-  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.156.0
-  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/sumologicexporter v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/loadbalancingexporter v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/elasticsearchexporter v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/kafkaexporter v0.156.0
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.167.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.167.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/sumologicexporter v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/loadbalancingexporter v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/elasticsearchexporter v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/kafkaexporter v0.167.0
 
 # ---------- extensions ----------
 extensions:
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckv2extension v0.156.0
-  - gomod: go.opentelemetry.io/collector/extension/zpagesextension v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/pprofextension v0.156.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckv2extension v0.167.0
+  - gomod: go.opentelemetry.io/collector/extension/zpagesextension v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/pprofextension v0.167.0
 
 # ---------- connectors ----------
 # routing / span_metrics are used by agent; service_graph by aggregator;
 # slow_sql is an insight custom component (local directory)
 connectors:
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/routingconnector v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/spanmetricsconnector v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/servicegraphconnector v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/slowsqlconnector v0.156.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/tracedurationconnector v0.156.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/routingconnector v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/spanmetricsconnector v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/servicegraphconnector v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/slowsqlconnector v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/tracedurationconnector v0.167.0
 
 # ---------- replaces ----------
 # Local path overrides for custom components and contrib internal modules
